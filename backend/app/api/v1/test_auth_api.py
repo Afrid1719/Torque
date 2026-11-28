@@ -1,4 +1,4 @@
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterator
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
@@ -32,7 +32,7 @@ def override_settings() -> Settings:
 
 
 @pytest.fixture
-def client() -> TestClient:
+def client() -> Iterator[TestClient]:
     app.dependency_overrides[get_db_session] = override_db_session
     app.dependency_overrides[get_settings] = override_settings
     with TestClient(app) as test_client:
@@ -79,9 +79,11 @@ def test_login_returns_access_token_and_secure_refresh_cookie(
     assert "Path=/api/v1/auth" in cookie
     assert "SameSite=lax" in cookie
     assert "Secure" in cookie
-    assert authenticate.await_args.kwargs["username"] == "manager"
-    assert authenticate.await_args.kwargs["remember_me"] is True
-    assert authenticate.await_args.kwargs["user_agent"] == "test-browser"
+    authenticate_args = authenticate.await_args
+    assert authenticate_args is not None
+    assert authenticate_args.kwargs["username"] == "manager"
+    assert authenticate_args.kwargs["remember_me"] is True
+    assert authenticate_args.kwargs["user_agent"] == "test-browser"
 
 
 def test_login_uses_browser_session_cookie_when_device_is_not_remembered(
@@ -107,7 +109,9 @@ def test_login_uses_browser_session_cookie_when_device_is_not_remembered(
     cookie = response.headers["set-cookie"]
     assert "Max-Age" not in cookie
     assert "expires=" not in cookie.lower()
-    assert authenticate.await_args.kwargs["remember_me"] is False
+    authenticate_args = authenticate.await_args
+    assert authenticate_args is not None
+    assert authenticate_args.kwargs["remember_me"] is False
 
 
 def test_login_returns_same_controlled_error_without_cookie(
@@ -183,7 +187,9 @@ def test_refresh_returns_new_access_token_from_httponly_session_cookie(
         "expires_in": 1800,
     }
     assert "raw-refresh-token" not in response.text
-    assert refresh.await_args.kwargs["raw_refresh_token"] == "raw-refresh-token"
+    refresh_args = refresh.await_args
+    assert refresh_args is not None
+    assert refresh_args.kwargs["raw_refresh_token"] == "raw-refresh-token"
 
 
 @pytest.mark.parametrize(
@@ -251,7 +257,9 @@ def test_logout_revokes_session_and_clears_refresh_cookie(
 
     assert response.status_code == 204
     assert response.content == b""
-    assert revoke.await_args.kwargs["raw_refresh_token"] == "raw-refresh-token"
+    revoke_args = revoke.await_args
+    assert revoke_args is not None
+    assert revoke_args.kwargs["raw_refresh_token"] == "raw-refresh-token"
     cookie = response.headers["set-cookie"]
     assert 'torque_refresh_token=""' in cookie
     assert "Max-Age=0" in cookie

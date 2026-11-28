@@ -30,10 +30,14 @@ PASSWORDS = {
 
 
 def build_seed_settings() -> DevelopmentSeedSettings:
-    return DevelopmentSeedSettings(
-        workshop_manager_password=SecretStr(PASSWORDS[RoleName.WORKSHOP_MANAGER]),
-        service_advisor_password=SecretStr(PASSWORDS[RoleName.SERVICE_ADVISOR]),
-        mechanic_password=SecretStr(PASSWORDS[RoleName.MECHANIC]),
+    return DevelopmentSeedSettings(  # pyright: ignore[reportCallIssue]
+        DEV_SEED_WORKSHOP_MANAGER_PASSWORD=SecretStr(
+            PASSWORDS[RoleName.WORKSHOP_MANAGER]
+        ),
+        DEV_SEED_SERVICE_ADVISOR_PASSWORD=SecretStr(
+            PASSWORDS[RoleName.SERVICE_ADVISOR]
+        ),
+        DEV_SEED_MECHANIC_PASSWORD=SecretStr(PASSWORDS[RoleName.MECHANIC]),
     )
 
 
@@ -44,15 +48,26 @@ def build_session() -> MagicMock:
     return session
 
 
-def test_seed_passwords_are_required_and_enforce_password_policy() -> None:
-    with pytest.raises(ValidationError):
-        DevelopmentSeedSettings(_env_file=None)
+def test_seed_passwords_are_required_and_enforce_password_policy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for environment_name in (
+        "DEV_SEED_WORKSHOP_MANAGER_PASSWORD",
+        "DEV_SEED_SERVICE_ADVISOR_PASSWORD",
+        "DEV_SEED_MECHANIC_PASSWORD",
+    ):
+        monkeypatch.delenv(environment_name, raising=False)
 
     with pytest.raises(ValidationError):
-        DevelopmentSeedSettings(
-            workshop_manager_password=SecretStr("short"),
-            service_advisor_password=SecretStr("short"),
-            mechanic_password=SecretStr("short"),
+        DevelopmentSeedSettings(  # pyright: ignore[reportCallIssue]
+            _env_file=None  # pyright: ignore[reportCallIssue]
+        )
+
+    with pytest.raises(ValidationError):
+        DevelopmentSeedSettings(  # pyright: ignore[reportCallIssue]
+            DEV_SEED_WORKSHOP_MANAGER_PASSWORD=SecretStr("short"),
+            DEV_SEED_SERVICE_ADVISOR_PASSWORD=SecretStr("short"),
+            DEV_SEED_MECHANIC_PASSWORD=SecretStr("short"),
         )
 
 
@@ -236,6 +251,13 @@ def test_seed_command_rejects_production_before_loading_passwords(
 def test_seed_command_replaces_validation_details_with_controlled_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    for environment_name in (
+        "DEV_SEED_WORKSHOP_MANAGER_PASSWORD",
+        "DEV_SEED_SERVICE_ADVISOR_PASSWORD",
+        "DEV_SEED_MECHANIC_PASSWORD",
+    ):
+        monkeypatch.delenv(environment_name, raising=False)
+
     monkeypatch.setattr(
         seed_script,
         "get_settings",
@@ -246,7 +268,9 @@ def test_seed_command_replaces_validation_details_with_controlled_error(
     )
 
     def invalid_seed_settings() -> DevelopmentSeedSettings:
-        return DevelopmentSeedSettings(_env_file=None)
+        return DevelopmentSeedSettings(  # pyright: ignore[reportCallIssue]
+            _env_file=None  # pyright: ignore[reportCallIssue]
+        )
 
     monkeypatch.setattr(
         seed_script,

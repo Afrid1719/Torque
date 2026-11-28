@@ -1,7 +1,9 @@
 import asyncio
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1 import health
 from app.db.health import DatabaseUnavailableError
@@ -24,7 +26,8 @@ def test_database_health_check_returns_ok_when_query_succeeds(monkeypatch) -> No
         fake_check_database_connection,
     )
 
-    assert asyncio.run(health.database_health_check(session=object())) == {
+    session = MagicMock(spec=AsyncSession)
+    assert asyncio.run(health.database_health_check(session=session)) == {
         "status": "ok",
         "service": "torque-database",
     }
@@ -40,8 +43,9 @@ def test_database_health_check_returns_sanitized_503(monkeypatch) -> None:
         fake_check_database_connection,
     )
 
+    session = MagicMock(spec=AsyncSession)
     with pytest.raises(HTTPException) as exc_info:
-        asyncio.run(health.database_health_check(session=object()))
+        asyncio.run(health.database_health_check(session=session))
 
     assert exc_info.value.status_code == 503
     assert exc_info.value.detail == {
