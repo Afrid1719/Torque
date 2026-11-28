@@ -1,4 +1,4 @@
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterator
 from typing import Annotated
 from unittest.mock import AsyncMock
 
@@ -69,7 +69,7 @@ def override_settings() -> Settings:
 
 
 @pytest.fixture
-def client() -> TestClient:
+def client() -> Iterator[TestClient]:
     rbac_app.dependency_overrides[get_db_session] = override_db_session
     rbac_app.dependency_overrides[get_settings] = override_settings
     with TestClient(rbac_app) as test_client:

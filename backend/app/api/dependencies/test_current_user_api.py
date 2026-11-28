@@ -1,4 +1,4 @@
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterator
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
@@ -28,7 +28,7 @@ def override_settings() -> Settings:
 
 
 @pytest.fixture
-def client() -> TestClient:
+def client() -> Iterator[TestClient]:
     app.dependency_overrides[get_db_session] = override_db_session
     app.dependency_overrides[get_settings] = override_settings
     with TestClient(app) as test_client:
@@ -88,7 +88,9 @@ def test_current_user_returns_database_identity_and_current_role(
     }
     assert "password_hash" not in response.text
     assert "mechanic" not in response.text
-    assert lookup.await_args.args[1] == 7
+    lookup_args = lookup.await_args
+    assert lookup_args is not None
+    assert lookup_args.args[1] == 7
 
 
 @pytest.mark.parametrize(
